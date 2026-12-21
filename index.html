@@ -129,13 +129,23 @@
     }
     .modal-backdrop.show { display: flex; }
     .modal { background: #fff; border-radius: 18px; max-width: 540px; width: 100%; padding: 20px; max-height: 90dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    footer.site-footer {
+      margin-top: 32px;
+      padding: 18px 12px 8px;
+      border-top: 1px solid var(--amber-border);
+      text-align: center;
+      font-size: 0.82rem;
+      color: #856d4b;
+      line-height: 1.75;
+    }
+    footer.site-footer p { margin: 0; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
       <div class="brand">
-        <div class="logo-badge">寫</div>
+        <div class="logo-badge" style="font-size:1rem;letter-spacing:-0.04em;">聽考</div>
         <div>
           <h1>國小聽寫語音模擬器</h1>
           <div class="subtitle">智慧筆劃停頓 · 隨機抽題 · 繁體中文語音播報</div>
@@ -291,6 +301,10 @@
       </div>
       <div class="review-list" id="reviewList"></div>
     </section>
+    <footer class="site-footer">
+      <p>網頁設計：高雄市美濃區福安國小 蕭瑞棋主任</p>
+      <p>使用聲明：本網站與互動工具僅供教師課堂教學、學生及家長自主學習使用，請勿用於商業用途。 © 2026 福安國小 蕭瑞棋主任. All Rights Reserved.</p>
+    </footer>
   </div>
 
   <!-- OCR Multi-Box Selection Modal -->
@@ -314,11 +328,19 @@
       </div>
       <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; font-size:0.9rem;">
         <label style="display:flex; align-items:center; gap:6px;">
-          <input type="checkbox" id="ocrVerticalRtlCheck" checked /> 直式由右到左重排
+          排版方向：
+          <select id="ocrLayoutSelect" style="padding:5px 10px; border-radius:9px;">
+            <option value="rtl" selected>直式由右到左（課本預設）</option>
+            <option value="ltr">橫式由左到右</option>
+          </select>
         </label>
         <label style="display:flex; align-items:center; gap:6px;">
-          <input type="checkbox" id="ocrAppendPerBoxCheck" checked /> 多框辨識以「、」串接
+          <input type="checkbox" id="ocrKaiEnhanceCheck" checked /> 標楷體字形強化
         </label>
+        <label style="display:flex; align-items:center; gap:6px;">
+          <input type="checkbox" id="ocrAppendPerBoxCheck" checked /> 多框以「、」串接
+        </label>
+        <button type="button" id="ocrClearResultBtn" style="padding:5px 10px; font-size:0.86rem; color:#b91c1c; border-color:#fca5a5;">🗑 全部刪除辨識文字</button>
         <span class="subtitle" id="ocrModalStatus"></span>
       </div>
       <textarea id="ocrResultArea" style="min-height:100px; max-height:28dvh; overflow-y:auto;" placeholder="辨識結果會出現在這裡，可手動修正或點選下方候選詞..."></textarea>
@@ -351,7 +373,7 @@
       mid: ["珍惜","努力","感謝","專心","瀑布","森林","燈塔","海鷗","微風","稻穗"],
       high: ["聚精會神","持之以恆","飲水思源","刻苦耐勞","同心協力","豁然開朗","循序漸進","溫故知新"]
     };
-    const STORAGE_KEY = "dictation_dt_v8_words";
+    const STORAGE_KEY = "dictation_dt_v9_words";
 
     const wordInput = document.getElementById("wordInput");
     const dedupCheck = document.getElementById("dedupCheck");
@@ -521,7 +543,8 @@
     const ocrCropCanvas = document.getElementById("ocrCropCanvas");
     const ocrModalStatus = document.getElementById("ocrModalStatus");
     const ocrChips = document.getElementById("ocrChips");
-    const ocrVerticalRtlCheck = document.getElementById("ocrVerticalRtlCheck");
+    const ocrLayoutSelect = document.getElementById("ocrLayoutSelect");
+    const ocrKaiEnhanceCheck = document.getElementById("ocrKaiEnhanceCheck");
     const ocrAppendPerBoxCheck = document.getElementById("ocrAppendPerBoxCheck");
     const ocrBoxCountEl = document.getElementById("ocrBoxCount");
 
@@ -565,16 +588,11 @@
       ctx.lineWidth = isDraft ? 3 : 3.5;
       ctx.strokeRect(box.x, box.y, box.w, box.h);
 
+      const r = Math.min(16, box.w * 0.18, box.h * 0.18);
       ctx.beginPath();
-      ctx.ellipse(
-        box.x + box.w / 2,
-        box.y + box.h / 2,
-        box.w / 2,
-        box.h / 2,
-        0, 0, Math.PI * 2
-      );
-      ctx.strokeStyle = "rgba(239, 68, 68, 0.85)";
-      ctx.lineWidth = 2;
+      ctx.roundRect(box.x, box.y, box.w, box.h, r);
+      ctx.strokeStyle = isDraft ? "#0284c7" : "#f59e0b";
+      ctx.lineWidth = isDraft ? 3 : 3.5;
       ctx.stroke();
 
       if (idxLabel) {
@@ -675,17 +693,27 @@
     });
 
     function preprocessForOcr(sourceCanvas) {
+      const scale = sourceCanvas.width < 900 ? 1.5 : 1;
       const c = document.createElement("canvas");
-      c.width = sourceCanvas.width;
-      c.height = sourceCanvas.height;
+      c.width = Math.max(1, Math.round(sourceCanvas.width * scale));
+      c.height = Math.max(1, Math.round(sourceCanvas.height * scale));
       const ctx = c.getContext("2d");
-      ctx.drawImage(sourceCanvas, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(sourceCanvas, 0, 0, c.width, c.height);
+
+      if (!ocrKaiEnhanceCheck || !ocrKaiEnhanceCheck.checked) return c;
+
       const img = ctx.getImageData(0, 0, c.width, c.height);
       const d = img.data;
+      // Contrast stretch + soft binarization for Kai-style serif/brush strokes
       for (let i = 0; i < d.length; i += 4) {
         const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        const boosted = Math.min(255, Math.max(0, (g - 128) * 1.35 + 128));
-        d[i] = d[i + 1] = d[i + 2] = boosted;
+        let v = (g - 120) * 1.65 + 128;
+        if (v < 110) v = v * 0.65;
+        else if (v > 185) v = 255;
+        v = Math.min(255, Math.max(0, v));
+        d[i] = d[i + 1] = d[i + 2] = v;
       }
       ctx.putImageData(img, 0, 0);
       return c;
@@ -729,15 +757,36 @@
           .filter(Boolean)
       )];
       ocrChips.innerHTML = tokens.map(tok =>
-        `<button type="button" class="btn-preset" data-chip="${tok}" style="padding:5px 10px; font-size:0.88rem;">+ ${tok}</button>`
+        `<span class="btn-preset" style="display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:10px;font-size:0.88rem;">` +
+        `<button type="button" data-chip-add="${tok}" style="border:none;background:transparent;color:inherit;padding:0 2px;font-weight:700;">+ ${tok}</button>` +
+        `<button type="button" data-chip-del="${tok}" aria-label="刪除 ${tok}" style="border:none;background:rgba(185,28,28,0.12);color:#b91c1c;border-radius:999px;width:20px;height:20px;padding:0;line-height:20px;font-size:0.8rem;font-weight:700;">×</button>` +
+        `</span>`
       ).join("");
-      ocrChips.querySelectorAll("[data-chip]").forEach(btn => {
+      ocrChips.querySelectorAll("[data-chip-add]").forEach(btn => {
         btn.addEventListener("click", () => {
           const cur = ocrResultArea.value.trim();
-          ocrResultArea.value = cur ? `${cur}、${btn.dataset.chip}` : btn.dataset.chip;
+          ocrResultArea.value = cur ? `${cur}、${btn.dataset.chipAdd}` : btn.dataset.chipAdd;
+        });
+      });
+      ocrChips.querySelectorAll("[data-chip-del]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const target = btn.dataset.chipDel;
+          const remaining = ocrResultArea.value
+            .split(/[\n\r、，,\s]+/u)
+            .map(t => t.replace(/[^\u4e00-\u9fff]/gu, "").trim())
+            .filter(t => t && t !== target);
+          const nextText = remaining.join("、");
+          ocrResultArea.value = nextText;
+          renderOcrChips(nextText);
         });
       });
     }
+
+    document.getElementById("ocrClearResultBtn").addEventListener("click", () => {
+      ocrResultArea.value = "";
+      ocrChips.innerHTML = "";
+      ocrModalStatus.textContent = "已清空辨識文字。";
+    });
 
     async function recognizeSingleCanvas(canvas, boxIdx, totalBoxes) {
       const pre = preprocessForOcr(canvas);
@@ -754,7 +803,8 @@
         }
       });
 
-      if (ocrVerticalRtlCheck.checked && Array.isArray(data.words) && data.words.length) {
+      const layoutMode = ocrLayoutSelect ? ocrLayoutSelect.value : "rtl";
+      if (layoutMode === "rtl" && Array.isArray(data.words) && data.words.length) {
         const rtlLines = reorderVerticalRtl(data.words);
         if (rtlLines.length) return rtlLines.join("、");
       }
