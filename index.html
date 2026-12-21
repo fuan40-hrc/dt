@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>國小考聽寫模擬器</title>
+  <title>國小聽寫語音模擬器</title>
   <link rel="manifest" href="/dt/manifest.json" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" content="#f59e0b" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -13,141 +13,144 @@
   <link rel="apple-touch-icon" href="/dt/icons/icon-192.png" />
   <style>
     :root {
-      --bg: #f8fafc;
+      --bg: #fbf7ee;
+      --grid: rgba(180, 145, 95, 0.14);
       --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --border: #e2e8f0;
-      --ok-bg: #eff6ff;
-      --ok-text: #1e40af;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --amber: #f59e0b;
+      --amber-dark: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --mint-bg: #d1fae5;
+      --mint-text: #065f46;
+      --border: #e5e7eb;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
-      background: var(--bg);
       color: var(--text);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 28px 28px;
       line-height: 1.6;
     }
-    .container {
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 20px 16px 64px;
-    }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 20px 16px 72px; }
     header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 16px;
     }
-    h1 { font-size: 1.5rem; margin: 0; }
-    .badge {
-      font-size: 0.8rem;
-      color: var(--ok-text);
-      background: var(--ok-bg);
-      padding: 4px 10px;
-      border-radius: 999px;
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo-badge {
+      width: 44px; height: 44px; border-radius: 12px; background: var(--amber); color: #fff;
+      font-weight: 800; font-size: 1.25rem; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 8px rgba(245, 158, 11, 0.28);
+    }
+    h1 { margin: 0; font-size: 1.45rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; }
+    .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .pill-status {
+      background: var(--amber-soft); color: #92400e; border: 1px solid var(--amber-border);
+      padding: 7px 14px; border-radius: 999px; font-weight: 600; font-size: 0.9rem;
     }
     .banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: #dbeafe;
-      color: #1e3a8a;
-      border: 1px solid #93c5fd;
-      border-radius: 12px;
-      padding: 10px 14px;
-      margin-bottom: 14px;
-      font-size: 0.92rem;
+      display: none; align-items: center; justify-content: space-between; gap: 12px;
+      background: #fef3c7; border: 1px solid #f59e0b; color: #78350f;
+      border-radius: 14px; padding: 10px 14px; margin-bottom: 14px;
     }
     .banner.show { display: flex; }
+    .tip-box {
+      background: var(--amber-soft); border: 1px solid var(--amber-border);
+      border-radius: 16px; padding: 16px 18px; margin-bottom: 18px; color: #78350f;
+    }
+    .tip-box code {
+      background: #fef3c7; padding: 2px 6px; border-radius: 6px; font-family: ui-monospace, monospace;
+    }
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
-      margin-bottom: 16px;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+      padding: 22px; margin-bottom: 18px; box-shadow: 0 6px 20px rgba(120, 83, 35, 0.06);
     }
-    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-    label { font-weight: 600; font-size: 0.95rem; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .card-head h2 { margin: 0; font-size: 1.25rem; }
+    .count-pill {
+      background: var(--mint-bg); color: var(--mint-text);
+      padding: 5px 14px; border-radius: 999px; font-weight: 700; font-size: 0.92rem;
+    }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+    button, select, input[type="number"] {
+      font: inherit; border-radius: 12px; border: 1px solid #d1d5db;
+      background: #fff; color: var(--text); padding: 9px 14px; cursor: pointer;
+    }
+    input[type="number"] { cursor: text; }
+    .btn-preset { background: #fef3c7; border-color: #fcd34d; color: #92400e; font-weight: 600; }
+    .btn-cam { background: var(--amber); border-color: var(--amber); color: #fff; font-weight: 700; }
+    .btn-cam:hover { background: var(--amber-dark); }
+    .btn-primary-amber {
+      background: var(--amber); border-color: var(--amber); color: #fff; font-weight: 800;
+      padding: 13px 22px; border-radius: 14px; font-size: 1.05rem;
+    }
+    .btn-primary-amber:hover { background: var(--amber-dark); }
+    .btn-outline-lg {
+      background: #fff; border: 1px solid #d1d5db; color: var(--text); font-weight: 700;
+      padding: 13px 22px; border-radius: 14px; font-size: 1.05rem;
+    }
     textarea {
-      width: 100%;
-      min-height: 120px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 1rem;
-      resize: vertical;
+      width: 100%; min-height: 170px; border: 1px solid #d1d5db; border-radius: 14px;
+      padding: 14px; font-size: 1rem; resize: vertical;
     }
-    select, input[type="number"], button {
-      font: inherit;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      padding: 9px 14px;
-      background: #fff;
-      color: var(--text);
+    .meta-row {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 0.92rem; color: var(--muted);
     }
-    button.primary {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-      cursor: pointer;
-      font-weight: 600;
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 14px; }
+    .field label { display: block; font-weight: 700; margin-bottom: 6px; font-size: 0.95rem; }
+    .field select, .field input[type="number"] { width: 100%; }
+    .stroke-box {
+      background: var(--amber-soft); border: 1px solid var(--amber-border);
+      border-radius: 16px; padding: 16px; margin-top: 16px;
     }
-    button.primary:hover { background: var(--primary-hover); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .hint { color: var(--muted); font-size: 0.88rem; margin-top: 6px; }
+    .action-row { display: grid; grid-template-columns: 1fr 1.6fr; gap: 12px; margin-top: 18px; }
+    @media (max-width: 640px) { .action-row { grid-template-columns: 1fr; } }
     .stage {
-      text-align: center;
-      padding: 28px 16px;
-      border: 2px dashed var(--border);
-      border-radius: 16px;
-      margin-top: 12px;
+      text-align: center; padding: 28px 16px; border: 2px dashed #fcd34d;
+      border-radius: 18px; background: #fffdf7; margin-top: 12px;
     }
-    .word {
-      font-size: 3rem;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      min-height: 4.5rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
+    .word { font-size: 3rem; font-weight: 800; letter-spacing: 0.14em; min-height: 4.5rem; display: flex; align-items: center; justify-content: center; }
     .word.blurred { filter: blur(14px); user-select: none; }
-    .timer { font-size: 1.25rem; color: var(--primary); font-weight: 700; margin-top: 8px; }
+    .timer { font-size: 1.25rem; font-weight: 700; color: var(--amber-dark); margin-top: 8px; }
     .review-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
-    .review-item { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; text-align: center; }
+    .review-item { border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; text-align: center; background: #fff; }
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+      position: fixed; inset: 0; background: rgba(17,24,39,0.55);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
     .modal-backdrop.show { display: flex; }
-    .modal { background: #fff; border-radius: 16px; max-width: 520px; width: 100%; padding: 20px; }
-    .muted { color: var(--muted); font-size: 0.9rem; }
+    .modal { background: #fff; border-radius: 18px; max-width: 540px; width: 100%; padding: 20px; }
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="wrap">
     <header>
-      <div>
-        <h1>國小考聽寫模擬器</h1>
-        <div class="muted">支援文字/TXT 匯入、拍照 OCR 辨識、5–20 題隨機出題、語音讀出與筆劃等待</div>
+      <div class="brand">
+        <div class="logo-badge">寫</div>
+        <div>
+          <h1>國小聽寫語音模擬器</h1>
+          <div class="subtitle">智慧筆劃停頓 · 隨機抽題 · 繁體中文語音播報</div>
+        </div>
       </div>
-      <div class="row">
-        <span class="badge" id="poolBadge">題庫：0 詞</span>
-        <button id="installBtn" style="display:none;" class="primary">安裝到主畫面</button>
+      <div class="header-actions">
+        <span class="pill-status" id="voiceStatus">偵測語音中...</span>
+        <button id="testVoiceBtn">試聽語音</button>
+        <button id="installBtn" class="btn-cam" style="display:none;">安裝到主畫面</button>
       </div>
     </header>
 
     <div class="banner" id="updateBanner">
-      <span>發現新版本，重新整理後即可套用最新聽寫功能。</span>
-      <button class="primary" id="reloadBtn">立即更新</button>
+      <span>發現新版本，點選立即更新套用最新內容。</span>
+      <button class="btn-cam" id="reloadBtn">立即更新</button>
     </div>
 
     <div class="banner" id="iosGuideBanner">
@@ -155,76 +158,141 @@
       <button id="dismissIosBtn">知道了</button>
     </div>
 
+    <div class="tip-box">
+      <strong>💡 語音與自動播放小提醒</strong><br />
+      本工具使用瀏覽器內建的 Web Speech API（<code>speechSynthesis</code>）。若未聽到繁體中文語音，請在系統設定安裝「國語 / 繁體中文」語音包，或改選可用的中文語音。考試期間建議保持分頁開啟以避免部分行動裝置休眠。
+    </div>
+
     <section class="card">
-      <div class="row" style="justify-content:space-between; margin-bottom:8px;">
-        <label for="wordInput">語詞／生字輸入區（可用逗號、頓號、空白或換行分隔）</label>
-        <div class="row">
-          <label style="font-weight:500; cursor:pointer;">
-            <input type="file" id="txtFileInput" accept=".txt,text/plain" hidden />
-            <span style="display:inline-block; padding:7px 12px; border:1px solid var(--border); border-radius:10px;">匯入 .txt</span>
-          </label>
-          <label style="font-weight:500; cursor:pointer;">
-            <input type="file" id="ocrFileInput" accept="image/*" capture="environment" hidden />
-            <span style="display:inline-block; padding:7px 12px; border:1px solid var(--border); border-radius:10px;">拍照/選圖 OCR</span>
-          </label>
-          <button id="openCamBtn">即時相機</button>
+      <div class="card-head">
+        <div>
+          <h2>1. 輸入語詞或生字庫</h2>
+          <div class="subtitle">支援換行、逗號（,）、頓號、空白或分號分隔；也可上傳 .txt 檔</div>
         </div>
+        <span class="count-pill" id="wordCountPill">共 0 個詞彙</span>
       </div>
-      <textarea id="wordInput" placeholder="例如：彩虹、蝴蝶、閃電、教室、操場、圖書館、早晨、露珠、稻穗、微風"></textarea>
-      <div class="row" style="margin-top:10px; justify-content:space-between;">
-        <div class="hint" id="ocrStatus">尚未進行影像辨識</div>
-        <div class="row">
-          <button id="loadPresetBtn">載入範例詞庫</button>
-          <button id="clearWordsBtn">清空</button>
-        </div>
+
+      <div class="toolbar">
+        <button class="btn-preset" data-preset="low">範例：低年級生字</button>
+        <button class="btn-preset" data-preset="mid">範例：中年級語詞</button>
+        <button class="btn-preset" data-preset="high">範例：高年級成語與語詞</button>
+        <label style="margin:0;">
+          <input type="file" id="ocrFileInput" accept="image/*" capture="environment" hidden />
+          <span style="display:inline-block; padding:9px 14px; border:1px solid #d1d5db; border-radius:12px; background:#fff; cursor:pointer;">📷 拍照/選圖辨識</span>
+        </label>
+        <button class="btn-cam" id="openCamBtn">🎥 即時鏡頭拍照</button>
+        <label style="margin:0;">
+          <input type="file" id="txtFileInput" accept=".txt,text/plain" hidden />
+          <span style="display:inline-block; padding:9px 14px; border:1px solid #d1d5db; border-radius:12px; background:#fff; cursor:pointer;">📁 上傳 .txt 檔</span>
+        </label>
+        <button id="clearBtn">清空</button>
       </div>
+
+      <textarea id="wordInput" placeholder="例如：&#10;彩虹、蝴蝶、操場、圖書館&#10;珍惜，努力，感謝；專心"></textarea>
+
+      <div class="meta-row">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <input type="checkbox" id="dedupCheck" checked /> 自動去除重複詞彙
+        </label>
+        <span id="saveNote">已自動儲存至本機瀏覽器</span>
+      </div>
+      <div class="subtitle" id="ocrStatus" style="margin-top:6px;"></div>
     </section>
 
     <section class="card">
-      <div class="row">
-        <label for="questionCount">出題數量：</label>
-        <select id="questionCount"></select>
-
-        <label for="baseWaitSec">每題基準等待（秒）：</label>
-        <input type="number" id="baseWaitSec" min="5" max="120" value="30" style="width:84px;" />
-
-        <label style="font-weight:500;">
-          <input type="checkbox" id="blurToggle" checked /> 考試時隱藏字詞（防偷看）
-        </label>
-
-        <button class="primary" id="startBtn">開始考試</button>
-        <button id="repeatBtn" disabled>再讀一次</button>
-        <button id="nextBtn" disabled>下一題</button>
-        <button id="stopBtn" disabled>結束</button>
+      <div class="card-head">
+        <h2>2. 出題與語音設定</h2>
+        <span class="subtitle" id="drawHint">將抽出 10 題</span>
       </div>
-      <div class="hint" id="poolHint">請先輸入或匯入生字語詞。</div>
+
+      <div class="field" style="margin-top:14px;">
+        <label for="questionCount">抽題數量</label>
+        <select id="questionCount"></select>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="voiceSelect">語音來源</label>
+          <select id="voiceSelect"><option value="">自動選擇繁體中文</option></select>
+        </div>
+        <div class="field">
+          <label for="repeatCount">每題朗讀次數</label>
+          <select id="repeatCount">
+            <option value="1">讀 1 次</option>
+            <option value="2" selected>讀 2 次（推薦）</option>
+            <option value="3">讀 3 次</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label for="rateRange" style="margin:0;">語音速度</label>
+          <strong id="rateLabel">0.90x</strong>
+        </div>
+        <input type="range" id="rateRange" min="0.5" max="1.4" step="0.05" value="0.90" style="width:100%; accent-color:#f59e0b; margin-top:6px;" />
+      </div>
+
+      <div class="stroke-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <label style="display:flex; align-items:center; gap:8px; font-weight:700; margin:0; cursor:pointer;">
+            <input type="checkbox" id="strokeAutoCheck" checked /> 依筆劃自動估算停留時間
+          </label>
+          <span style="color:#b45309; font-weight:700;" id="strokeBaseLabel">基準約 30 秒</span>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="baseWaitSec">基礎停留（秒）</label>
+            <input type="number" id="baseWaitSec" min="5" max="120" value="24" />
+          </div>
+          <div class="field">
+            <label for="perStrokeSec">每劃加秒（秒）</label>
+            <input type="number" id="perStrokeSec" min="0" max="5" step="0.05" value="0.35" />
+          </div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn-outline-lg" id="shufflePreviewBtn">🎲 隨機抽題</button>
+        <button class="btn-primary-amber" id="startBtn">▶ 開始聽寫考試</button>
+      </div>
+
+      <div class="meta-row" style="margin-top:14px;">
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+          <input type="checkbox" id="blurToggle" checked /> 考試時模糊字詞（防偷看）
+        </label>
+        <div style="display:flex; gap:8px;">
+          <button id="repeatBtn" disabled>再讀一次</button>
+          <button id="nextBtn" disabled>下一題</button>
+          <button id="stopBtn" disabled>結束</button>
+        </div>
+      </div>
 
       <div class="stage">
-        <div class="muted" id="progressText">尚未開始</div>
+        <div class="subtitle" id="progressText">尚未開始</div>
         <div class="word" id="currentWord">準備好了嗎？</div>
         <div class="timer" id="timerText"></div>
       </div>
     </section>
 
     <section class="card" id="reviewCard" style="display:none;">
-      <div class="row" style="justify-content:space-between;">
-        <strong>本次聽寫對照表</strong>
+      <div class="card-head">
+        <h2>本次聽寫對照表</h2>
         <button id="printBtn">列印 / 另存 PDF</button>
       </div>
       <div class="review-list" id="reviewList"></div>
     </section>
   </div>
 
-  <!-- OCR Review Modal -->
+  <!-- OCR Modal -->
   <div class="modal-backdrop" id="ocrModal">
     <div class="modal">
       <h3 style="margin-top:0;">辨識結果確認</h3>
-      <p class="muted">請檢查並清理辨識出的生字或語詞後再加入題庫：</p>
       <textarea id="ocrResultArea"></textarea>
-      <div class="row" style="justify-content:flex-end; margin-top:12px;">
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
         <button id="ocrCancelBtn">取消</button>
-        <button id="ocrReplaceBtn">取代現有題庫</button>
-        <button class="primary" id="ocrAppendBtn">附加到題庫</button>
+        <button id="ocrReplaceBtn">取代詞庫</button>
+        <button class="btn-cam" id="ocrAppendBtn">附加到詞庫</button>
       </div>
     </div>
   </div>
@@ -232,36 +300,40 @@
   <!-- Camera Modal -->
   <div class="modal-backdrop" id="camModal">
     <div class="modal">
-      <h3 style="margin-top:0;">即時相機拍攝課本</h3>
+      <h3 style="margin-top:0;">即時鏡頭拍照</h3>
       <video id="camVideo" autoplay playsinline style="width:100%; border-radius:12px; background:#000;"></video>
       <canvas id="camCanvas" style="display:none;"></canvas>
-      <div class="row" style="justify-content:flex-end; margin-top:12px;">
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
         <button id="camCloseBtn">關閉</button>
-        <button class="primary" id="camCaptureBtn">拍照並辨識</button>
+        <button class="btn-cam" id="camCaptureBtn">拍照並辨識</button>
       </div>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script>
-    const PRESET_WORDS = ["彩虹","蝴蝶","閃電","教室","操場","圖書館","早晨","露珠","稻穗","微風","燈塔","海鷗","森林","瀑布","雲朵","星星","月亮","太陽","種子","果實"];
-    const STORAGE_KEY = "dictation_dt_words_v1";
+    const PRESETS = {
+      low: ["彩虹","蝴蝶","操場","圖書館","太陽","月亮","星星","小草","花朵","書包"],
+      mid: ["珍惜","努力","感謝","專心","瀑布","森林","燈塔","海鷗","微風","稻穗"],
+      high: ["聚精會神","持之以恆","飲水思源","刻苦耐勞","同心協力","豁然開朗","循序漸進","溫故知新"]
+    };
+    const STORAGE_KEY = "dictation_dt_v5_words";
 
     const wordInput = document.getElementById("wordInput");
+    const dedupCheck = document.getElementById("dedupCheck");
+    const wordCountPill = document.getElementById("wordCountPill");
     const questionCountSelect = document.getElementById("questionCount");
+    const drawHint = document.getElementById("drawHint");
+    const voiceSelect = document.getElementById("voiceSelect");
+    const voiceStatus = document.getElementById("voiceStatus");
+    const repeatCountSelect = document.getElementById("repeatCount");
+    const rateRange = document.getElementById("rateRange");
+    const rateLabel = document.getElementById("rateLabel");
+    const strokeAutoCheck = document.getElementById("strokeAutoCheck");
     const baseWaitSecInput = document.getElementById("baseWaitSec");
+    const perStrokeSecInput = document.getElementById("perStrokeSec");
+    const strokeBaseLabel = document.getElementById("strokeBaseLabel");
     const blurToggle = document.getElementById("blurToggle");
-    const poolBadge = document.getElementById("poolBadge");
-    const poolHint = document.getElementById("poolHint");
-    const startBtn = document.getElementById("startBtn");
-    const repeatBtn = document.getElementById("repeatBtn");
-    const nextBtn = document.getElementById("nextBtn");
-    const stopBtn = document.getElementById("stopBtn");
-    const progressText = document.getElementById("progressText");
-    const currentWordEl = document.getElementById("currentWord");
-    const timerText = document.getElementById("timerText");
-    const reviewCard = document.getElementById("reviewCard");
-    const reviewList = document.getElementById("reviewList");
     const ocrStatus = document.getElementById("ocrStatus");
 
     for (let n = 5; n <= 20; n++) {
@@ -273,100 +345,130 @@
     }
 
     function parseWords(text) {
-      return [...new Set(
-        text.split(/[,，、;；\s\n\r\t]+/u)
-          .map(s => s.replace(/[^\u4e00-\u9fffA-Za-z0-9]/gu, "").trim())
-          .filter(Boolean)
-      )];
+      const raw = text.split(/[,，、;；\s\n\r\t]+/u)
+        .map(s => s.replace(/[^\u4e00-\u9fffA-Za-z0-9]/gu, "").trim())
+        .filter(Boolean);
+      return dedupCheck.checked ? [...new Set(raw)] : raw;
     }
 
-    function updatePoolStatus() {
+    function refreshCounts() {
       const words = parseWords(wordInput.value);
-      const selected = Number(questionCountSelect.value);
-      poolBadge.textContent = `題庫：${words.length} 詞`;
+      const count = Number(questionCountSelect.value);
+      wordCountPill.textContent = `共 ${words.length} 個詞彙`;
+      drawHint.textContent = words.length < count && words.length > 0
+        ? `將抽出全部 ${words.length} 題`
+        : `將抽出 ${count} 題`;
       localStorage.setItem(STORAGE_KEY, wordInput.value);
-      if (words.length === 0) {
-        poolHint.textContent = "目前題庫為空，請輸入、匯入 .txt 或使用拍照 OCR。";
-      } else if (words.length < selected) {
-        poolHint.textContent = `目前題庫只有 ${words.length} 詞，少於所選的 ${selected} 題；開始時將抽出全部 ${words.length} 詞（不覆蓋你的選單設定）。`;
-      } else {
-        poolHint.textContent = `題庫充足，將從 ${words.length} 詞中隨機抽出 ${selected} 題。`;
-      }
     }
 
-    const saved = localStorage.getItem(STORAGE_KEY);
-    wordInput.value = saved ? saved : PRESET_WORDS.join("、");
-    updatePoolStatus();
+    const savedWords = localStorage.getItem(STORAGE_KEY);
+    if (savedWords) wordInput.value = savedWords;
+    refreshCounts();
 
-    wordInput.addEventListener("input", updatePoolStatus);
-    questionCountSelect.addEventListener("change", updatePoolStatus);
+    wordInput.addEventListener("input", refreshCounts);
+    dedupCheck.addEventListener("change", refreshCounts);
+    questionCountSelect.addEventListener("change", refreshCounts);
 
-    document.getElementById("loadPresetBtn").addEventListener("click", () => {
-      wordInput.value = PRESET_WORDS.join("、");
-      updatePoolStatus();
+    document.querySelectorAll("[data-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        wordInput.value = PRESETS[btn.dataset.preset].join("、");
+        refreshCounts();
+      });
     });
-    document.getElementById("clearWordsBtn").addEventListener("click", () => {
+    document.getElementById("clearBtn").addEventListener("click", () => {
       wordInput.value = "";
-      updatePoolStatus();
+      refreshCounts();
     });
 
     document.getElementById("txtFileInput").addEventListener("change", async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const text = await file.text();
-      wordInput.value = wordInput.value.trim() ? `${wordInput.value.trim()}、${text}` : text;
-      updatePoolStatus();
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const t = await f.text();
+      wordInput.value = wordInput.value.trim() ? `${wordInput.value.trim()}、${t}` : t;
+      refreshCounts();
       e.target.value = "";
     });
 
-    const ocrModal = document.getElementById("ocrModal");
-    const ocrResultArea = document.getElementById("ocrResultArea");
-    function openOcrReview(rawText) {
-      const cleaned = rawText
-        .split(/[\n\r]+/)
-        .map(line => line.replace(/[^\u4e00-\u9fff、，\s]/gu, " ").trim())
-        .filter(Boolean)
-        .join("\n");
-      ocrResultArea.value = cleaned;
-      ocrModal.classList.add("show");
-    }
-    async function runOcr(source) {
-      if (!window.Tesseract) {
-        ocrStatus.textContent = "OCR 套件載入中或離線不可用，請稍後再試。";
+    // Voices
+    let voices = [];
+    function loadVoices() {
+      if (!("speechSynthesis" in window)) {
+        voiceStatus.textContent = "不支援語音";
         return;
       }
-      ocrStatus.textContent = "正在辨識繁體中文（首次需下載字庫）...";
+      voices = window.speechSynthesis.getVoices();
+      const zh = voices.filter(v => /zh|cmn|TW|HK/i.test(v.lang));
+      voiceSelect.innerHTML = `<option value="">自動選擇繁體中文</option>` +
+        (zh.length ? zh : voices).map(v => `<option value="${v.name}">${v.name} (${v.lang})</option>`).join("");
+      voiceStatus.textContent = zh.length ? `已偵測 ${zh.length} 組中文語音` : "使用預設語音";
+    }
+    if ("speechSynthesis" in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    rateRange.addEventListener("input", () => {
+      rateLabel.textContent = `${Number(rateRange.value).toFixed(2)}x`;
+    });
+
+    function updateStrokePreview() {
+      const base = Number(baseWaitSecInput.value) || 24;
+      const per = Number(perStrokeSecInput.value) || 0.35;
+      const approx = Math.round(base + 18 * per);
+      strokeBaseLabel.textContent = `基準約 ${approx} 秒`;
+    }
+    baseWaitSecInput.addEventListener("input", updateStrokePreview);
+    perStrokeSecInput.addEventListener("input", updateStrokePreview);
+    updateStrokePreview();
+
+    function speakText(text, times = 1) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const chosen = voices.find(v => v.name === voiceSelect.value);
+      const rate = Number(rateRange.value) || 0.9;
+      for (let i = 0; i < times; i++) {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "zh-TW";
+        u.rate = rate;
+        if (chosen) u.voice = chosen;
+        window.speechSynthesis.speak(u);
+      }
+    }
+    document.getElementById("testVoiceBtn").addEventListener("click", () => speakText("彩虹、蝴蝶", 1));
+
+    // OCR
+    const ocrModal = document.getElementById("ocrModal");
+    const ocrResultArea = document.getElementById("ocrResultArea");
+    async function runOcr(src) {
+      if (!window.Tesseract) { ocrStatus.textContent = "OCR 套件載入中或離線不可用"; return; }
+      ocrStatus.textContent = "正在辨識繁體中文...";
       try {
-        const { data } = await Tesseract.recognize(source, "chi_tra", {
-          logger: (m) => {
-            if (m.status === "recognizing text" && typeof m.progress === "number") {
-              ocrStatus.textContent = `辨識進度：${Math.round(m.progress * 100)}%`;
-            }
-          }
-        });
-        ocrStatus.textContent = "辨識完成，請確認內容。";
-        openOcrReview(data.text || "");
+        const { data } = await Tesseract.recognize(src, "chi_tra");
+        ocrResultArea.value = (data.text || "").replace(/[^\u4e00-\u9fff、，\s\n]/gu, " ").trim();
+        ocrModal.classList.add("show");
+        ocrStatus.textContent = "辨識完成，請確認。";
       } catch (err) {
         ocrStatus.textContent = `辨識失敗：${err.message || err}`;
       }
     }
     document.getElementById("ocrFileInput").addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      if (file) runOcr(file);
+      const f = e.target.files?.[0];
+      if (f) runOcr(f);
       e.target.value = "";
     });
     document.getElementById("ocrCancelBtn").addEventListener("click", () => ocrModal.classList.remove("show"));
     document.getElementById("ocrAppendBtn").addEventListener("click", () => {
       wordInput.value = wordInput.value.trim() ? `${wordInput.value.trim()}、${ocrResultArea.value}` : ocrResultArea.value;
-      updatePoolStatus();
+      refreshCounts();
       ocrModal.classList.remove("show");
     });
     document.getElementById("ocrReplaceBtn").addEventListener("click", () => {
       wordInput.value = ocrResultArea.value;
-      updatePoolStatus();
+      refreshCounts();
       ocrModal.classList.remove("show");
     });
 
+    // Camera
     const camModal = document.getElementById("camModal");
     const camVideo = document.getElementById("camVideo");
     const camCanvas = document.getElementById("camCanvas");
@@ -381,10 +483,7 @@
       }
     });
     function stopCam() {
-      if (camStream) {
-        camStream.getTracks().forEach(t => t.stop());
-        camStream = null;
-      }
+      if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
       camModal.classList.remove("show");
     }
     document.getElementById("camCloseBtn").addEventListener("click", stopCam);
@@ -392,160 +491,127 @@
       camCanvas.width = camVideo.videoWidth || 1280;
       camCanvas.height = camVideo.videoHeight || 720;
       camCanvas.getContext("2d").drawImage(camVideo, 0, 0);
-      const dataUrl = camCanvas.toDataURL("image/png");
+      const url = camCanvas.toDataURL("image/png");
       stopCam();
-      runOcr(dataUrl);
+      runOcr(url);
     });
 
-    let examWords = [];
-    let currentIndex = -1;
-    let countdownId = null;
-    let remainingSec = 0;
+    // Exam
+    let examWords = [], curIdx = -1, timerId = null, remain = 0;
+    const progressText = document.getElementById("progressText");
+    const currentWordEl = document.getElementById("currentWord");
+    const timerText = document.getElementById("timerText");
+    const repeatBtn = document.getElementById("repeatBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const reviewCard = document.getElementById("reviewCard");
+    const reviewList = document.getElementById("reviewList");
 
-    function estimateWaitSec(word) {
-      const base = Math.max(5, Number(baseWaitSecInput.value) || 30);
-      const len = [...word].length;
-      const factor = 0.7 + (len * 0.35);
-      return Math.round(base * factor);
+    function pickRandomWords() {
+      const pool = parseWords(wordInput.value);
+      if (!pool.length) return [];
+      const count = Math.min(Number(questionCountSelect.value), pool.length);
+      return [...pool].sort(() => Math.random() - 0.5).slice(0, count);
     }
 
-    function speakWord(word) {
-      if (!("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(word);
-      utter.lang = "zh-TW";
-      utter.rate = 0.9;
-      window.speechSynthesis.speak(utter);
+    function calcWait(word) {
+      const base = Math.max(5, Number(baseWaitSecInput.value) || 24);
+      if (!strokeAutoCheck.checked) return base;
+      const per = Math.max(0, Number(perStrokeSecInput.value) || 0.35);
+      const estStrokes = [...word].length * 10;
+      return Math.round(base + estStrokes * per);
     }
 
-    function applyBlur() {
-      currentWordEl.classList.toggle("blurred", blurToggle.checked && currentIndex >= 0);
-    }
+    function clearTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+    function applyBlur() { currentWordEl.classList.toggle("blurred", blurToggle.checked && curIdx >= 0); }
     blurToggle.addEventListener("change", applyBlur);
 
-    function clearTimer() {
-      if (countdownId) {
-        clearInterval(countdownId);
-        countdownId = null;
-      }
-    }
-
-    function showQuestion(idx) {
+    function showQuestion(i) {
       clearTimer();
-      currentIndex = idx;
-      if (idx >= examWords.length) {
-        finishExam();
-        return;
-      }
-      const word = examWords[idx];
-      progressText.textContent = `第 ${idx + 1} / ${examWords.length} 題`;
-      currentWordEl.textContent = word;
+      curIdx = i;
+      if (i >= examWords.length) { finishExam(); return; }
+      const w = examWords[i];
+      progressText.textContent = `第 ${i + 1} / ${examWords.length} 題`;
+      currentWordEl.textContent = w;
       applyBlur();
-      speakWord(word);
-
-      remainingSec = estimateWaitSec(word);
-      timerText.textContent = `書寫等待：${remainingSec} 秒`;
-      countdownId = setInterval(() => {
-        remainingSec -= 1;
-        if (remainingSec <= 0) {
-          clearTimer();
-          showQuestion(currentIndex + 1);
-        } else {
-          timerText.textContent = `書寫等待：${remainingSec} 秒`;
-        }
+      speakText(w, Number(repeatCountSelect.value) || 2);
+      remain = calcWait(w);
+      timerText.textContent = `書寫等待：${remain} 秒`;
+      timerId = setInterval(() => {
+        remain -= 1;
+        if (remain <= 0) { clearTimer(); showQuestion(curIdx + 1); }
+        else timerText.textContent = `書寫等待：${remain} 秒`;
       }, 1000);
     }
 
     function finishExam() {
       clearTimer();
-      currentIndex = -1;
+      curIdx = -1;
       currentWordEl.classList.remove("blurred");
       currentWordEl.textContent = "聽寫完成！";
       timerText.textContent = "";
-      repeatBtn.disabled = true;
-      nextBtn.disabled = true;
-      stopBtn.disabled = true;
+      repeatBtn.disabled = nextBtn.disabled = stopBtn.disabled = true;
       reviewCard.style.display = "block";
-      reviewList.innerHTML = examWords.map((w, i) =>
-        `<div class="review-item"><div class="muted">#${i + 1}</div><div style="font-size:1.25rem;font-weight:700;">${w}</div></div>`
+      reviewList.innerHTML = examWords.map((w, idx) =>
+        `<div class="review-item"><div class="subtitle">#${idx + 1}</div><div style="font-size:1.25rem;font-weight:700;">${w}</div></div>`
       ).join("");
     }
 
-    startBtn.addEventListener("click", () => {
-      const pool = parseWords(wordInput.value);
-      if (!pool.length) {
-        alert("請先輸入或匯入生字語詞！");
-        return;
-      }
-      const count = Math.min(Number(questionCountSelect.value), pool.length);
-      const shuffled = [...pool].sort(() => Math.random() - 0.5);
-      examWords = shuffled.slice(0, count);
+    document.getElementById("shufflePreviewBtn").addEventListener("click", () => {
+      examWords = pickRandomWords();
+      if (!examWords.length) { alert("請先輸入詞彙！"); return; }
+      reviewCard.style.display = "block";
+      reviewList.innerHTML = examWords.map((w, idx) =>
+        `<div class="review-item"><div class="subtitle">#${idx + 1}</div><div style="font-size:1.2rem;font-weight:700;">${w}</div></div>`
+      ).join("");
+    });
+
+    document.getElementById("startBtn").addEventListener("click", () => {
+      examWords = pickRandomWords();
+      if (!examWords.length) { alert("請先輸入詞彙！"); return; }
       reviewCard.style.display = "none";
-      repeatBtn.disabled = false;
-      nextBtn.disabled = false;
-      stopBtn.disabled = false;
+      repeatBtn.disabled = nextBtn.disabled = stopBtn.disabled = false;
       showQuestion(0);
     });
 
     repeatBtn.addEventListener("click", () => {
-      if (currentIndex >= 0 && examWords[currentIndex]) {
-        speakWord(examWords[currentIndex]);
-      }
+      if (curIdx >= 0) speakText(examWords[curIdx], 1);
     });
-    nextBtn.addEventListener("click", () => {
-      if (currentIndex >= 0) showQuestion(currentIndex + 1);
-    });
+    nextBtn.addEventListener("click", () => { if (curIdx >= 0) showQuestion(curIdx + 1); });
     stopBtn.addEventListener("click", finishExam);
     document.getElementById("printBtn").addEventListener("click", () => window.print());
 
+    // PWA
     let deferredPrompt = null;
     const installBtn = document.getElementById("installBtn");
-    const iosGuideBanner = document.getElementById("iosGuideBanner");
+    const iosBanner = document.getElementById("iosGuideBanner");
     const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
-    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-
-    if (isIos && !isStandalone) {
-      iosGuideBanner.classList.add("show");
-    }
-    document.getElementById("dismissIosBtn").addEventListener("click", () => {
-      iosGuideBanner.classList.remove("show");
-    });
-
-    window.addEventListener("beforeinstallprompt", (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      installBtn.style.display = "inline-block";
-    });
+    if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !isStandalone) iosBanner.classList.add("show");
+    document.getElementById("dismissIosBtn").addEventListener("click", () => iosBanner.classList.remove("show"));
+    window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredPrompt = e; installBtn.style.display = "inline-block"; });
     installBtn.addEventListener("click", async () => {
       if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      installBtn.style.display = "none";
+      deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; installBtn.style.display = "none";
     });
 
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
       window.addEventListener("load", async () => {
         try {
           const reg = await navigator.serviceWorker.register("/dt/sw.js", { scope: "/dt/" });
-          const updateBanner = document.getElementById("updateBanner");
+          const banner = document.getElementById("updateBanner");
           document.getElementById("reloadBtn").addEventListener("click", () => {
             if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
             location.reload();
           });
-          if (reg.waiting) updateBanner.classList.add("show");
+          if (reg.waiting) banner.classList.add("show");
           reg.addEventListener("updatefound", () => {
             const nw = reg.installing;
             if (!nw) return;
             nw.addEventListener("statechange", () => {
-              if (nw.state === "installed" && navigator.serviceWorker.controller) {
-                updateBanner.classList.add("show");
-              }
+              if (nw.state === "installed" && navigator.serviceWorker.controller) banner.classList.add("show");
             });
           });
-        } catch (err) {
-          console.warn("SW register failed:", err);
-        }
+        } catch (err) { console.warn("SW error:", err); }
       });
     }
   </script>

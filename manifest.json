@@ -1,13 +1,13 @@
 {
-  "name": "國小考聽寫模擬器",
+  "name": "國小聽寫語音模擬器",
   "short_name": "聽寫模擬器",
-  "description": "支援文字檔/拍照辨識輸入、5-20題隨機出題、語音讀出與筆劃等待時間的聽寫練習工具。",
+  "description": "智慧筆劃停頓、隨機抽題、繁體中文語音播報與拍照 OCR 辨識。",
   "start_url": "/dt/",
   "scope": "/dt/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#f8fafc",
-  "theme_color": "#2563eb",
+  "background_color": "#fbf7ee",
+  "theme_color": "#f59e0b",
   "lang": "zh-TW",
   "icons": [
     {
