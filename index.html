@@ -227,6 +227,15 @@
 
       <div class="field" style="margin-top:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label for="repeatGapRange" style="margin:0;">同詞重複朗讀間隔</label>
+          <strong id="repeatGapLabel">1.5 秒</strong>
+        </div>
+        <input type="range" id="repeatGapRange" min="0.5" max="3.0" step="0.1" value="1.5" style="width:100%; accent-color:#f59e0b; margin-top:6px;" />
+        <div class="subtitle">可選擇 0.5 ～ 3.0 秒（每次間隔 0.1 秒），讓同一個字或語詞播報中間有停頓</div>
+      </div>
+
+      <div class="field" style="margin-top:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
           <label for="rateRange" style="margin:0;">語音速度</label>
           <strong id="rateLabel">0.90x</strong>
         </div>
@@ -284,13 +293,34 @@
     </section>
   </div>
 
-  <!-- OCR Modal -->
+  <!-- OCR Circle/Box Selection Modal -->
   <div class="modal-backdrop" id="ocrModal">
-    <div class="modal">
-      <h3 style="margin-top:0;">辨識結果確認</h3>
-      <textarea id="ocrResultArea"></textarea>
-      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
-        <button id="ocrCancelBtn">取消</button>
+    <div class="modal" style="max-width:760px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <h3 style="margin:0;">課本圈選與直式辨識（右→左）</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="ocrRotateLeftBtn">↺ 逆時針 90°</button>
+          <button id="ocrRotateRightBtn">↻ 順時針 90°</button>
+          <button id="ocrClearBoxBtn">清除圈選</button>
+          <button class="btn-cam" id="ocrRunCropBtn">辨識圈選區</button>
+        </div>
+      </div>
+      <div class="subtitle" style="margin:6px 0 8px;">
+        用滑鼠或手指在課本上<strong>拖曳畫框／圈選</strong>要考的生字或圈詞（未圈選則辨識整張）。直式課本會自動由右到左重排。
+      </div>
+      <div style="position:relative; overflow:auto; max-height:420px; border:1px solid #d1d5db; border-radius:12px; background:#111827; touch-action:none;">
+        <canvas id="ocrCropCanvas" style="display:block; max-width:100%; cursor:crosshair;"></canvas>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:10px; font-size:0.9rem;">
+        <label style="display:flex; align-items:center; gap:6px;">
+          <input type="checkbox" id="ocrVerticalRtlCheck" checked /> 直式由右到左重排
+        </label>
+        <span class="subtitle" id="ocrModalStatus"></span>
+      </div>
+      <textarea id="ocrResultArea" style="min-height:110px; margin-top:8px;" placeholder="辨識結果會出現在這裡，可手動修正或點選下方候選詞..."></textarea>
+      <div id="ocrChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px; flex-wrap:wrap;">
+        <button id="ocrCancelBtn">關閉</button>
         <button id="ocrReplaceBtn">取代詞庫</button>
         <button class="btn-cam" id="ocrAppendBtn">附加到詞庫</button>
       </div>
@@ -317,7 +347,7 @@
       mid: ["珍惜","努力","感謝","專心","瀑布","森林","燈塔","海鷗","微風","稻穗"],
       high: ["聚精會神","持之以恆","飲水思源","刻苦耐勞","同心協力","豁然開朗","循序漸進","溫故知新"]
     };
-    const STORAGE_KEY = "dictation_dt_v5_words";
+    const STORAGE_KEY = "dictation_dt_v7_words";
 
     const wordInput = document.getElementById("wordInput");
     const dedupCheck = document.getElementById("dedupCheck");
@@ -421,39 +451,326 @@
     perStrokeSecInput.addEventListener("input", updateStrokePreview);
     updateStrokePreview();
 
+    const repeatGapRange = document.getElementById("repeatGapRange");
+    const repeatGapLabel = document.getElementById("repeatGapLabel");
+    repeatGapRange.addEventListener("input", () => {
+      repeatGapLabel.textContent = `${Number(repeatGapRange.value).toFixed(1)} 秒`;
+    });
+
+    let speakTimerId = null;
+    let speakSessionId = 0;
+
+    function cancelSpeechQueue() {
+      speakSessionId += 1;
+      if (speakTimerId) {
+        clearTimeout(speakTimerId);
+        speakTimerId = null;
+      }
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
     function speakText(text, times = 1) {
+      cancelSpeechQueue();
       if (!("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
+      const session = speakSessionId;
       const chosen = voices.find(v => v.name === voiceSelect.value);
       const rate = Number(rateRange.value) || 0.9;
-      for (let i = 0; i < times; i++) {
+      const gapMs = Math.min(3000, Math.max(500, Math.round((Number(repeatGapRange.value) || 1.5) * 1000)));
+      const total = Math.max(1, Number(times) || 1);
+
+      function playOnce(index) {
+        if (session !== speakSessionId) return;
         const u = new SpeechSynthesisUtterance(text);
         u.lang = "zh-TW";
         u.rate = rate;
         if (chosen) u.voice = chosen;
+        u.onend = () => {
+          if (session !== speakSessionId) return;
+          if (index + 1 < total) {
+            speakTimerId = setTimeout(() => {
+              speakTimerId = null;
+              playOnce(index + 1);
+            }, gapMs);
+          }
+        };
+        u.onerror = () => {
+          if (session !== speakSessionId) return;
+          if (index + 1 < total) {
+            speakTimerId = setTimeout(() => {
+              speakTimerId = null;
+              playOnce(index + 1);
+            }, gapMs);
+          }
+        };
         window.speechSynthesis.speak(u);
       }
+
+      playOnce(0);
     }
     document.getElementById("testVoiceBtn").addEventListener("click", () => speakText("彩虹、蝴蝶", 1));
 
-    // OCR
+    // Vertical RTL + Circle/Box Crop OCR
     const ocrModal = document.getElementById("ocrModal");
     const ocrResultArea = document.getElementById("ocrResultArea");
-    async function runOcr(src) {
-      if (!window.Tesseract) { ocrStatus.textContent = "OCR 套件載入中或離線不可用"; return; }
-      ocrStatus.textContent = "正在辨識繁體中文...";
-      try {
-        const { data } = await Tesseract.recognize(src, "chi_tra");
-        ocrResultArea.value = (data.text || "").replace(/[^\u4e00-\u9fff、，\s\n]/gu, " ").trim();
-        ocrModal.classList.add("show");
-        ocrStatus.textContent = "辨識完成，請確認。";
-      } catch (err) {
-        ocrStatus.textContent = `辨識失敗：${err.message || err}`;
+    const ocrCropCanvas = document.getElementById("ocrCropCanvas");
+    const ocrModalStatus = document.getElementById("ocrModalStatus");
+    const ocrChips = document.getElementById("ocrChips");
+    const ocrVerticalRtlCheck = document.getElementById("ocrVerticalRtlCheck");
+
+    let ocrSourceImg = null;
+    let ocrRotation = 0;
+    let cropRect = null;
+    let isDragging = false;
+    let dragStart = null;
+
+    function getRotatedCanvas() {
+      if (!ocrSourceImg) return null;
+      const rad = (ocrRotation * Math.PI) / 180;
+      const swap = ocrRotation % 180 !== 0;
+      const w = swap ? ocrSourceImg.naturalHeight : ocrSourceImg.naturalWidth;
+      const h = swap ? ocrSourceImg.naturalWidth : ocrSourceImg.naturalHeight;
+      const maxDim = 1600;
+      const scale = Math.min(1, maxDim / Math.max(w, h));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(w * scale));
+      c.height = Math.max(1, Math.round(h * scale));
+      const ctx = c.getContext("2d");
+      ctx.save();
+      ctx.translate(c.width / 2, c.height / 2);
+      ctx.rotate(rad);
+      ctx.drawImage(ocrSourceImg, -(swap ? c.height : c.width) / 2, -(swap ? c.width : c.height) / 2, swap ? c.height : c.width, swap ? c.width : c.height);
+      ctx.restore();
+      return c;
+    }
+
+    function renderCropCanvas() {
+      const rotCanvas = getRotatedCanvas();
+      if (!rotCanvas) return;
+      ocrCropCanvas.width = rotCanvas.width;
+      ocrCropCanvas.height = rotCanvas.height;
+      const ctx = ocrCropCanvas.getContext("2d");
+      ctx.drawImage(rotCanvas, 0, 0);
+      if (cropRect && cropRect.w > 6 && cropRect.h > 6) {
+        ctx.save();
+        ctx.fillStyle = "rgba(15, 23, 42, 0.42)";
+        ctx.fillRect(0, 0, ocrCropCanvas.width, ocrCropCanvas.height);
+        ctx.clearRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
+        ctx.drawImage(rotCanvas, cropRect.x, cropRect.y, cropRect.w, cropRect.h, cropRect.x, cropRect.y, cropRect.w, cropRect.h);
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
+        ctx.beginPath();
+        ctx.ellipse(
+          cropRect.x + cropRect.w / 2,
+          cropRect.y + cropRect.h / 2,
+          cropRect.w / 2,
+          cropRect.h / 2,
+          0, 0, Math.PI * 2
+        );
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.restore();
       }
     }
+
+    function toCanvasPoint(e) {
+      const rect = ocrCropCanvas.getBoundingClientRect();
+      const scaleX = ocrCropCanvas.width / (rect.width || 1);
+      const scaleY = ocrCropCanvas.height / (rect.height || 1);
+      return {
+        x: (e.clientX - rect.left) * scaleX,
+        y: (e.clientY - rect.top) * scaleY
+      };
+    }
+
+    ocrCropCanvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      ocrCropCanvas.setPointerCapture(e.pointerId);
+      isDragging = true;
+      dragStart = toCanvasPoint(e);
+      cropRect = { x: dragStart.x, y: dragStart.y, w: 0, h: 0 };
+      renderCropCanvas();
+    });
+
+    ocrCropCanvas.addEventListener("pointermove", (e) => {
+      if (!isDragging || !dragStart) return;
+      const p = toCanvasPoint(e);
+      cropRect = {
+        x: Math.min(dragStart.x, p.x),
+        y: Math.min(dragStart.y, p.y),
+        w: Math.abs(p.x - dragStart.x),
+        h: Math.abs(p.y - dragStart.y)
+      };
+      renderCropCanvas();
+    });
+
+    ocrCropCanvas.addEventListener("pointerup", () => {
+      isDragging = false;
+      dragStart = null;
+    });
+
+    document.getElementById("ocrRotateLeftBtn").addEventListener("click", () => {
+      ocrRotation = (ocrRotation + 270) % 360;
+      cropRect = null;
+      renderCropCanvas();
+    });
+    document.getElementById("ocrRotateRightBtn").addEventListener("click", () => {
+      ocrRotation = (ocrRotation + 90) % 360;
+      cropRect = null;
+      renderCropCanvas();
+    });
+    document.getElementById("ocrClearBoxBtn").addEventListener("click", () => {
+      cropRect = null;
+      renderCropCanvas();
+    });
+
+    function preprocessForOcr(sourceCanvas) {
+      const c = document.createElement("canvas");
+      c.width = sourceCanvas.width;
+      c.height = sourceCanvas.height;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(sourceCanvas, 0, 0);
+      const img = ctx.getImageData(0, 0, c.width, c.height);
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        const boosted = Math.min(255, Math.max(0, (g - 128) * 1.35 + 128));
+        d[i] = d[i + 1] = d[i + 2] = boosted;
+      }
+      ctx.putImageData(img, 0, 0);
+      return c;
+    }
+
+    function reorderVerticalRtl(words) {
+      const chars = words
+        .map(w => ({
+          text: (w.text || "").replace(/[^\u4e00-\u9fff]/gu, ""),
+          bbox: w.bbox
+        }))
+        .filter(item => item.text && item.bbox);
+      if (!chars.length) return [];
+
+      const avgW = chars.reduce((s, c) => s + (c.bbox.x1 - c.bbox.x0), 0) / chars.length || 24;
+      const colTol = Math.max(18, avgW * 0.75);
+
+      const cols = [];
+      for (const item of chars) {
+        const cx = (item.bbox.x0 + item.bbox.x1) / 2;
+        let col = cols.find(colItem => Math.abs(colItem.cx - cx) <= colTol);
+        if (!col) {
+          col = { cx, items: [] };
+          cols.push(col);
+        }
+        col.items.push(item);
+        col.cx = col.items.reduce((s, it) => s + (it.bbox.x0 + it.bbox.x1) / 2, 0) / col.items.length;
+      }
+
+      cols.sort((a, b) => b.cx - a.cx);
+      return cols.map(col => {
+        col.items.sort((a, b) => a.bbox.y0 - b.bbox.y0);
+        return col.items.map(it => it.text).join("");
+      });
+    }
+
+    function renderOcrChips(text) {
+      const tokens = [...new Set(
+        text.split(/[\n\r、，,\s]+/u)
+          .map(t => t.replace(/[^\u4e00-\u9fff]/gu, "").trim())
+          .filter(Boolean)
+      )];
+      ocrChips.innerHTML = tokens.map(tok =>
+        `<button type="button" class="btn-preset" data-chip="${tok}" style="padding:5px 10px; font-size:0.88rem;">+ ${tok}</button>`
+      ).join("");
+      ocrChips.querySelectorAll("[data-chip]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const cur = ocrResultArea.value.trim();
+          ocrResultArea.value = cur ? `${cur}、${btn.dataset.chip}` : btn.dataset.chip;
+        });
+      });
+    }
+
+    async function runOcrOnCurrentSelection() {
+      if (!window.Tesseract) {
+        ocrModalStatus.textContent = "OCR 套件載入中或離線不可用";
+        return;
+      }
+      const rotCanvas = getRotatedCanvas();
+      if (!rotCanvas) return;
+
+      let target = rotCanvas;
+      if (cropRect && cropRect.w > 12 && cropRect.h > 12) {
+        const sub = document.createElement("canvas");
+        sub.width = Math.round(cropRect.w);
+        sub.height = Math.round(cropRect.h);
+        sub.getContext("2d").drawImage(rotCanvas, cropRect.x, cropRect.y, cropRect.w, cropRect.h, 0, 0, sub.width, sub.height);
+        target = sub;
+      }
+
+      const pre = preprocessForOcr(target);
+      ocrModalStatus.textContent = "正在辨識繁體中文（首次需下載字庫）...";
+      ocrStatus.textContent = ocrModalStatus.textContent;
+
+      try {
+        const { data } = await Tesseract.recognize(pre, "chi_tra", {
+          logger: (m) => {
+            if (m.status === "recognizing text" && typeof m.progress === "number") {
+              const msg = `辨識進度：${Math.round(m.progress * 100)}%`;
+              ocrModalStatus.textContent = msg;
+              ocrStatus.textContent = msg;
+            }
+          }
+        });
+
+        let finalText = "";
+        if (ocrVerticalRtlCheck.checked && Array.isArray(data.words) && data.words.length) {
+          const rtlLines = reorderVerticalRtl(data.words);
+          finalText = rtlLines.join("\n");
+        }
+        if (!finalText.trim()) {
+          finalText = (data.text || "")
+            .split(/[\n\r]+/)
+            .map(line => line.replace(/[^\u4e00-\u9fff、，\s]/gu, " ").trim())
+            .filter(Boolean)
+            .join("\n");
+        }
+
+        ocrResultArea.value = finalText;
+        renderOcrChips(finalText);
+        ocrModalStatus.textContent = "辨識完成！可點選候選詞或直接編輯後加入詞庫。";
+        ocrStatus.textContent = "辨識完成，請在視窗中確認。";
+      } catch (err) {
+        const msg = `辨識失敗：${err.message || err}`;
+        ocrModalStatus.textContent = msg;
+        ocrStatus.textContent = msg;
+      }
+    }
+
+    function openOcrWithFile(fileOrUrl) {
+      const img = new Image();
+      img.onload = () => {
+        ocrSourceImg = img;
+        ocrRotation = 0;
+        cropRect = null;
+        ocrResultArea.value = "";
+        ocrChips.innerHTML = "";
+        ocrModalStatus.textContent = "請拖曳圈選課本字詞，或直接按「辨識圈選區」。";
+        renderCropCanvas();
+        ocrModal.classList.add("show");
+      };
+      if (typeof fileOrUrl === "string") {
+        img.src = fileOrUrl;
+      } else {
+        img.src = URL.createObjectURL(fileOrUrl);
+      }
+    }
+
+    document.getElementById("ocrRunCropBtn").addEventListener("click", runOcrOnCurrentSelection);
     document.getElementById("ocrFileInput").addEventListener("change", (e) => {
       const f = e.target.files?.[0];
-      if (f) runOcr(f);
+      if (f) openOcrWithFile(f);
       e.target.value = "";
     });
     document.getElementById("ocrCancelBtn").addEventListener("click", () => ocrModal.classList.remove("show"));
@@ -493,7 +810,7 @@
       camCanvas.getContext("2d").drawImage(camVideo, 0, 0);
       const url = camCanvas.toDataURL("image/png");
       stopCam();
-      runOcr(url);
+      openOcrWithFile(url);
     });
 
     // Exam
@@ -546,6 +863,7 @@
 
     function finishExam() {
       clearTimer();
+      cancelSpeechQueue();
       curIdx = -1;
       currentWordEl.classList.remove("blurred");
       currentWordEl.textContent = "聽寫完成！";

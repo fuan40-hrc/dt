@@ -1,7 +1,7 @@
 {
   "name": "國小聽寫語音模擬器",
   "short_name": "聽寫模擬器",
-  "description": "智慧筆劃停頓、隨機抽題、繁體中文語音播報與拍照 OCR 辨識。",
+  "description": "智慧筆劃停頓、隨機抽題、繁體中文語音播報（可調重複間隔）與直式課本圈選 OCR 辨識。",
   "start_url": "/dt/",
   "scope": "/dt/",
   "display": "standalone",

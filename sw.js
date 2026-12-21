@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dictation-dt-v5';
+const CACHE_NAME = 'dictation-dt-v7';
 const ASSETS_TO_CACHE = [
   '/dt/',
   '/dt/index.html',
