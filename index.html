@@ -274,9 +274,8 @@
 
     function parseWords(text) {
       return [...new Set(
-        text.split(/[,，、;；\s
-	]+/u)
-          .map(s => s.replace(/[^一-鿿A-Za-z0-9]/gu, "").trim())
+        text.split(/[,，、;；\s\n\r\t]+/u)
+          .map(s => s.replace(/[^\u4e00-\u9fffA-Za-z0-9]/gu, "").trim())
           .filter(Boolean)
       )];
     }
@@ -324,9 +323,8 @@
     const ocrResultArea = document.getElementById("ocrResultArea");
     function openOcrReview(rawText) {
       const cleaned = rawText
-        .split(/[
-]+/)
-        .map(line => line.replace(/[^一-鿿、，\s]/gu, " ").trim())
+        .split(/[\n\r]+/)
+        .map(line => line.replace(/[^\u4e00-\u9fff、，\s]/gu, " ").trim())
         .filter(Boolean)
         .join("\n");
       ocrResultArea.value = cleaned;
