@@ -4,12 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>國小考聽寫模擬器</title>
-  <link rel="manifest" href="./manifest.json" />
+  <link rel="manifest" href="/dt/manifest.json" />
   <meta name="theme-color" content="#2563eb" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="聽寫模擬器" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/dt/icons/icon-192.png" />
   <style>
     :root {
       --bg: #f8fafc;
@@ -263,7 +264,6 @@
     const reviewList = document.getElementById("reviewList");
     const ocrStatus = document.getElementById("ocrStatus");
 
-    // Populate 5 to 20 dropdown
     for (let n = 5; n <= 20; n++) {
       const opt = document.createElement("option");
       opt.value = String(n);
@@ -296,11 +296,7 @@
     }
 
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      wordInput.value = saved;
-    } else {
-      wordInput.value = PRESET_WORDS.join("、");
-    }
+    wordInput.value = saved ? saved : PRESET_WORDS.join("、");
     updatePoolStatus();
 
     wordInput.addEventListener("input", updatePoolStatus);
@@ -315,7 +311,6 @@
       updatePoolStatus();
     });
 
-    // TXT import
     document.getElementById("txtFileInput").addEventListener("change", async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -325,7 +320,6 @@
       e.target.value = "";
     });
 
-    // OCR flow
     const ocrModal = document.getElementById("ocrModal");
     const ocrResultArea = document.getElementById("ocrResultArea");
     function openOcrReview(rawText) {
@@ -375,7 +369,6 @@
       ocrModal.classList.remove("show");
     });
 
-    // Camera modal
     const camModal = document.getElementById("camModal");
     const camVideo = document.getElementById("camVideo");
     const camCanvas = document.getElementById("camCanvas");
@@ -406,7 +399,6 @@
       runOcr(dataUrl);
     });
 
-    // Exam & Speech synthesis
     let examWords = [];
     let currentIndex = -1;
     let countdownId = null;
@@ -415,7 +407,6 @@
     function estimateWaitSec(word) {
       const base = Math.max(5, Number(baseWaitSecInput.value) || 30);
       const len = [...word].length;
-      // Approximate stroke-based adjustment (~12 strokes per char baseline)
       const factor = 0.7 + (len * 0.35);
       return Math.round(base * factor);
     }
@@ -509,7 +500,6 @@
     stopBtn.addEventListener("click", finishExam);
     document.getElementById("printBtn").addEventListener("click", () => window.print());
 
-    // PWA install prompt & iOS Safari guidance
     let deferredPrompt = null;
     const installBtn = document.getElementById("installBtn");
     const iosGuideBanner = document.getElementById("iosGuideBanner");
@@ -536,11 +526,10 @@
       installBtn.style.display = "none";
     });
 
-    // Service Worker registration + update banner
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
       window.addEventListener("load", async () => {
         try {
-          const reg = await navigator.serviceWorker.register("./sw.js");
+          const reg = await navigator.serviceWorker.register("/dt/sw.js", { scope: "/dt/" });
           const updateBanner = document.getElementById("updateBanner");
           document.getElementById("reloadBtn").addEventListener("click", () => {
             if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
