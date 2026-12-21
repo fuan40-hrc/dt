@@ -128,7 +128,7 @@
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
     .modal-backdrop.show { display: flex; }
-    .modal { background: #fff; border-radius: 18px; max-width: 540px; width: 100%; padding: 20px; }
+    .modal { background: #fff; border-radius: 18px; max-width: 540px; width: 100%; padding: 20px; max-height: 90dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
   </style>
 </head>
 <body>
@@ -239,7 +239,7 @@
           <label for="rateRange" style="margin:0;">語音速度</label>
           <strong id="rateLabel">0.90x</strong>
         </div>
-        <input type="range" id="rateRange" min="0.5" max="1.4" step="0.05" value="0.90" style="width:100%; accent-color:#f59e0b; margin-top:6px;" />
+        <input type="range" id="rateRange" min="0.1" max="1.2" step="0.05" value="0.90" style="width:100%; accent-color:#f59e0b; margin-top:6px;" />
       </div>
 
       <div class="stroke-box">
@@ -293,36 +293,40 @@
     </section>
   </div>
 
-  <!-- OCR Circle/Box Selection Modal -->
+  <!-- OCR Multi-Box Selection Modal -->
   <div class="modal-backdrop" id="ocrModal">
-    <div class="modal" style="max-width:760px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <h3 style="margin:0;">課本圈選與直式辨識（右→左）</h3>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button id="ocrRotateLeftBtn">↺ 逆時針 90°</button>
-          <button id="ocrRotateRightBtn">↻ 順時針 90°</button>
-          <button id="ocrClearBoxBtn">清除圈選</button>
-          <button class="btn-cam" id="ocrRunCropBtn">辨識圈選區</button>
+    <div class="modal" style="max-width:780px; display:flex; flex-direction:column; gap:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; position:sticky; top:0; background:#fff; z-index:2; padding-bottom:6px; border-bottom:1px solid #f3f4f6;">
+        <h3 style="margin:0;">課本多重圈選與直式辨識（右→左）</h3>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" id="ocrRotateLeftBtn">↺ 90°</button>
+          <button type="button" id="ocrRotateRightBtn">↻ 90°</button>
+          <button type="button" id="ocrUndoBoxBtn">↩ 撤銷上一框</button>
+          <button type="button" id="ocrClearBoxBtn">清除全部</button>
+          <button type="button" class="btn-cam" id="ocrRunCropBtn">辨識所有圈選（<span id="ocrBoxCount">0</span>）</button>
         </div>
       </div>
-      <div class="subtitle" style="margin:6px 0 8px;">
-        用滑鼠或手指在課本上<strong>拖曳畫框／圈選</strong>要考的生字或圈詞（未圈選則辨識整張）。直式課本會自動由右到左重排。
+      <div class="subtitle" style="margin:0;">
+        支援<strong>多重圈選</strong>：每次拖曳會新增一個選取框（編號 #1、#2…），可連續圈選多個生字或圈詞；未圈選則辨識整張。點選既有選取框角落或按「撤銷上一框」可調整。
       </div>
-      <div style="position:relative; overflow:auto; max-height:420px; border:1px solid #d1d5db; border-radius:12px; background:#111827; touch-action:none;">
+      <div style="position:relative; overflow:auto; max-height:42dvh; border:1px solid #d1d5db; border-radius:12px; background:#111827; touch-action:none;">
         <canvas id="ocrCropCanvas" style="display:block; max-width:100%; cursor:crosshair;"></canvas>
       </div>
-      <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:10px; font-size:0.9rem;">
+      <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; font-size:0.9rem;">
         <label style="display:flex; align-items:center; gap:6px;">
           <input type="checkbox" id="ocrVerticalRtlCheck" checked /> 直式由右到左重排
         </label>
+        <label style="display:flex; align-items:center; gap:6px;">
+          <input type="checkbox" id="ocrAppendPerBoxCheck" checked /> 多框辨識以「、」串接
+        </label>
         <span class="subtitle" id="ocrModalStatus"></span>
       </div>
-      <textarea id="ocrResultArea" style="min-height:110px; margin-top:8px;" placeholder="辨識結果會出現在這裡，可手動修正或點選下方候選詞..."></textarea>
-      <div id="ocrChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;"></div>
-      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px; flex-wrap:wrap;">
-        <button id="ocrCancelBtn">關閉</button>
-        <button id="ocrReplaceBtn">取代詞庫</button>
-        <button class="btn-cam" id="ocrAppendBtn">附加到詞庫</button>
+      <textarea id="ocrResultArea" style="min-height:100px; max-height:28dvh; overflow-y:auto;" placeholder="辨識結果會出現在這裡，可手動修正或點選下方候選詞..."></textarea>
+      <div id="ocrChips" style="display:flex; flex-wrap:wrap; gap:6px; max-height:110px; overflow-y:auto; padding:4px 2px;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; position:sticky; bottom:0; background:#fff; z-index:2; padding-top:8px; border-top:1px solid #f3f4f6;">
+        <button type="button" id="ocrCancelBtn">關閉</button>
+        <button type="button" id="ocrReplaceBtn">取代詞庫</button>
+        <button type="button" class="btn-cam" id="ocrAppendBtn">附加到詞庫</button>
       </div>
     </div>
   </div>
@@ -347,7 +351,7 @@
       mid: ["珍惜","努力","感謝","專心","瀑布","森林","燈塔","海鷗","微風","稻穗"],
       high: ["聚精會神","持之以恆","飲水思源","刻苦耐勞","同心協力","豁然開朗","循序漸進","溫故知新"]
     };
-    const STORAGE_KEY = "dictation_dt_v7_words";
+    const STORAGE_KEY = "dictation_dt_v8_words";
 
     const wordInput = document.getElementById("wordInput");
     const dedupCheck = document.getElementById("dedupCheck");
@@ -476,7 +480,7 @@
       if (!("speechSynthesis" in window)) return;
       const session = speakSessionId;
       const chosen = voices.find(v => v.name === voiceSelect.value);
-      const rate = Number(rateRange.value) || 0.9;
+      const rate = Math.min(1.2, Math.max(0.1, Number(rateRange.value) || 0.9));
       const gapMs = Math.min(3000, Math.max(500, Math.round((Number(repeatGapRange.value) || 1.5) * 1000)));
       const total = Math.max(1, Number(times) || 1);
 
@@ -511,19 +515,26 @@
     }
     document.getElementById("testVoiceBtn").addEventListener("click", () => speakText("彩虹、蝴蝶", 1));
 
-    // Vertical RTL + Circle/Box Crop OCR
+    // Vertical RTL + Multi-Box Crop OCR
     const ocrModal = document.getElementById("ocrModal");
     const ocrResultArea = document.getElementById("ocrResultArea");
     const ocrCropCanvas = document.getElementById("ocrCropCanvas");
     const ocrModalStatus = document.getElementById("ocrModalStatus");
     const ocrChips = document.getElementById("ocrChips");
     const ocrVerticalRtlCheck = document.getElementById("ocrVerticalRtlCheck");
+    const ocrAppendPerBoxCheck = document.getElementById("ocrAppendPerBoxCheck");
+    const ocrBoxCountEl = document.getElementById("ocrBoxCount");
 
     let ocrSourceImg = null;
     let ocrRotation = 0;
-    let cropRect = null;
+    let cropBoxes = []; // [{x, y, w, h}]
+    let activeDraftBox = null;
     let isDragging = false;
     let dragStart = null;
+
+    function syncBoxCount() {
+      if (ocrBoxCountEl) ocrBoxCountEl.textContent = String(cropBoxes.length);
+    }
 
     function getRotatedCanvas() {
       if (!ocrSourceImg) return null;
@@ -545,6 +556,39 @@
       return c;
     }
 
+    function drawBoxOverlay(ctx, rotCanvas, box, idxLabel, isDraft = false) {
+      if (!box || box.w <= 4 || box.h <= 4) return;
+      ctx.save();
+      ctx.clearRect(box.x, box.y, box.w, box.h);
+      ctx.drawImage(rotCanvas, box.x, box.y, box.w, box.h, box.x, box.y, box.w, box.h);
+      ctx.strokeStyle = isDraft ? "#38bdf8" : "#f59e0b";
+      ctx.lineWidth = isDraft ? 3 : 3.5;
+      ctx.strokeRect(box.x, box.y, box.w, box.h);
+
+      ctx.beginPath();
+      ctx.ellipse(
+        box.x + box.w / 2,
+        box.y + box.h / 2,
+        box.w / 2,
+        box.h / 2,
+        0, 0, Math.PI * 2
+      );
+      ctx.strokeStyle = "rgba(239, 68, 68, 0.85)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      if (idxLabel) {
+        const badgeW = 36;
+        const badgeH = 24;
+        ctx.fillStyle = "#d97706";
+        ctx.fillRect(box.x, Math.max(0, box.y - badgeH), badgeW, badgeH);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 14px sans-serif";
+        ctx.fillText(idxLabel, box.x + 6, Math.max(17, box.y - 6));
+      }
+      ctx.restore();
+    }
+
     function renderCropCanvas() {
       const rotCanvas = getRotatedCanvas();
       if (!rotCanvas) return;
@@ -552,28 +596,17 @@
       ocrCropCanvas.height = rotCanvas.height;
       const ctx = ocrCropCanvas.getContext("2d");
       ctx.drawImage(rotCanvas, 0, 0);
-      if (cropRect && cropRect.w > 6 && cropRect.h > 6) {
+
+      const allBoxes = activeDraftBox ? [...cropBoxes, activeDraftBox] : cropBoxes;
+      if (allBoxes.length > 0) {
         ctx.save();
-        ctx.fillStyle = "rgba(15, 23, 42, 0.42)";
+        ctx.fillStyle = "rgba(15, 23, 42, 0.44)";
         ctx.fillRect(0, 0, ocrCropCanvas.width, ocrCropCanvas.height);
-        ctx.clearRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
-        ctx.drawImage(rotCanvas, cropRect.x, cropRect.y, cropRect.w, cropRect.h, cropRect.x, cropRect.y, cropRect.w, cropRect.h);
-        ctx.strokeStyle = "#f59e0b";
-        ctx.lineWidth = 4;
-        ctx.strokeRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
-        ctx.beginPath();
-        ctx.ellipse(
-          cropRect.x + cropRect.w / 2,
-          cropRect.y + cropRect.h / 2,
-          cropRect.w / 2,
-          cropRect.h / 2,
-          0, 0, Math.PI * 2
-        );
-        ctx.strokeStyle = "#ef4444";
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
+        cropBoxes.forEach((box, idx) => drawBoxOverlay(ctx, rotCanvas, box, `#${idx + 1}`, false));
+        if (activeDraftBox) drawBoxOverlay(ctx, rotCanvas, activeDraftBox, "＋", true);
         ctx.restore();
       }
+      syncBoxCount();
     }
 
     function toCanvasPoint(e) {
@@ -591,14 +624,14 @@
       ocrCropCanvas.setPointerCapture(e.pointerId);
       isDragging = true;
       dragStart = toCanvasPoint(e);
-      cropRect = { x: dragStart.x, y: dragStart.y, w: 0, h: 0 };
+      activeDraftBox = { x: dragStart.x, y: dragStart.y, w: 0, h: 0 };
       renderCropCanvas();
     });
 
     ocrCropCanvas.addEventListener("pointermove", (e) => {
       if (!isDragging || !dragStart) return;
       const p = toCanvasPoint(e);
-      cropRect = {
+      activeDraftBox = {
         x: Math.min(dragStart.x, p.x),
         y: Math.min(dragStart.y, p.y),
         w: Math.abs(p.x - dragStart.x),
@@ -608,22 +641,36 @@
     });
 
     ocrCropCanvas.addEventListener("pointerup", () => {
+      if (!isDragging) return;
       isDragging = false;
+      if (activeDraftBox && activeDraftBox.w > 12 && activeDraftBox.h > 12) {
+        cropBoxes.push(activeDraftBox);
+      }
+      activeDraftBox = null;
       dragStart = null;
+      renderCropCanvas();
     });
 
     document.getElementById("ocrRotateLeftBtn").addEventListener("click", () => {
       ocrRotation = (ocrRotation + 270) % 360;
-      cropRect = null;
+      cropBoxes = [];
+      activeDraftBox = null;
       renderCropCanvas();
     });
     document.getElementById("ocrRotateRightBtn").addEventListener("click", () => {
       ocrRotation = (ocrRotation + 90) % 360;
-      cropRect = null;
+      cropBoxes = [];
+      activeDraftBox = null;
+      renderCropCanvas();
+    });
+    document.getElementById("ocrUndoBoxBtn").addEventListener("click", () => {
+      cropBoxes.pop();
+      activeDraftBox = null;
       renderCropCanvas();
     });
     document.getElementById("ocrClearBoxBtn").addEventListener("click", () => {
-      cropRect = null;
+      cropBoxes = [];
+      activeDraftBox = null;
       renderCropCanvas();
     });
 
@@ -692,6 +739,32 @@
       });
     }
 
+    async function recognizeSingleCanvas(canvas, boxIdx, totalBoxes) {
+      const pre = preprocessForOcr(canvas);
+      const { data } = await Tesseract.recognize(pre, "chi_tra", {
+        logger: (m) => {
+          if (m.status === "recognizing text" && typeof m.progress === "number") {
+            const pct = Math.round(m.progress * 100);
+            const msg = totalBoxes > 1
+              ? `辨識第 ${boxIdx + 1}/${totalBoxes} 區：${pct}%`
+              : `辨識進度：${pct}%`;
+            ocrModalStatus.textContent = msg;
+            ocrStatus.textContent = msg;
+          }
+        }
+      });
+
+      if (ocrVerticalRtlCheck.checked && Array.isArray(data.words) && data.words.length) {
+        const rtlLines = reorderVerticalRtl(data.words);
+        if (rtlLines.length) return rtlLines.join("、");
+      }
+      return (data.text || "")
+        .split(/[\n\r]+/)
+        .map(line => line.replace(/[^\u4e00-\u9fff、，\s]/gu, " ").trim())
+        .filter(Boolean)
+        .join("、");
+    }
+
     async function runOcrOnCurrentSelection() {
       if (!window.Tesseract) {
         ocrModalStatus.textContent = "OCR 套件載入中或離線不可用";
@@ -700,46 +773,32 @@
       const rotCanvas = getRotatedCanvas();
       if (!rotCanvas) return;
 
-      let target = rotCanvas;
-      if (cropRect && cropRect.w > 12 && cropRect.h > 12) {
-        const sub = document.createElement("canvas");
-        sub.width = Math.round(cropRect.w);
-        sub.height = Math.round(cropRect.h);
-        sub.getContext("2d").drawImage(rotCanvas, cropRect.x, cropRect.y, cropRect.w, cropRect.h, 0, 0, sub.width, sub.height);
-        target = sub;
+      const targets = [];
+      if (cropBoxes.length > 0) {
+        for (const box of cropBoxes) {
+          const sub = document.createElement("canvas");
+          sub.width = Math.max(1, Math.round(box.w));
+          sub.height = Math.max(1, Math.round(box.h));
+          sub.getContext("2d").drawImage(rotCanvas, box.x, box.y, box.w, box.h, 0, 0, sub.width, sub.height);
+          targets.push(sub);
+        }
+      } else {
+        targets.push(rotCanvas);
       }
 
-      const pre = preprocessForOcr(target);
       ocrModalStatus.textContent = "正在辨識繁體中文（首次需下載字庫）...";
       ocrStatus.textContent = ocrModalStatus.textContent;
 
       try {
-        const { data } = await Tesseract.recognize(pre, "chi_tra", {
-          logger: (m) => {
-            if (m.status === "recognizing text" && typeof m.progress === "number") {
-              const msg = `辨識進度：${Math.round(m.progress * 100)}%`;
-              ocrModalStatus.textContent = msg;
-              ocrStatus.textContent = msg;
-            }
-          }
-        });
-
-        let finalText = "";
-        if (ocrVerticalRtlCheck.checked && Array.isArray(data.words) && data.words.length) {
-          const rtlLines = reorderVerticalRtl(data.words);
-          finalText = rtlLines.join("\n");
+        const results = [];
+        for (let i = 0; i < targets.length; i++) {
+          const txt = await recognizeSingleCanvas(targets[i], i, targets.length);
+          if (txt.trim()) results.push(txt.trim());
         }
-        if (!finalText.trim()) {
-          finalText = (data.text || "")
-            .split(/[\n\r]+/)
-            .map(line => line.replace(/[^\u4e00-\u9fff、，\s]/gu, " ").trim())
-            .filter(Boolean)
-            .join("\n");
-        }
-
+        const finalText = ocrAppendPerBoxCheck.checked ? results.join("、") : results.join("\n");
         ocrResultArea.value = finalText;
         renderOcrChips(finalText);
-        ocrModalStatus.textContent = "辨識完成！可點選候選詞或直接編輯後加入詞庫。";
+        ocrModalStatus.textContent = `辨識完成（共 ${targets.length} 區）！可點選候選詞或直接編輯後加入詞庫。`;
         ocrStatus.textContent = "辨識完成，請在視窗中確認。";
       } catch (err) {
         const msg = `辨識失敗：${err.message || err}`;
@@ -753,10 +812,11 @@
       img.onload = () => {
         ocrSourceImg = img;
         ocrRotation = 0;
-        cropRect = null;
+        cropBoxes = [];
+        activeDraftBox = null;
         ocrResultArea.value = "";
         ocrChips.innerHTML = "";
-        ocrModalStatus.textContent = "請拖曳圈選課本字詞，或直接按「辨識圈選區」。";
+        ocrModalStatus.textContent = "可連續拖曳多重圈選課本字詞，再按「辨識所有圈選」。";
         renderCropCanvas();
         ocrModal.classList.add("show");
       };
