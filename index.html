@@ -308,47 +308,67 @@
   </div>
 
   <!-- OCR Multi-Box Selection Modal -->
-  <div class="modal-backdrop" id="ocrModal">
-    <div class="modal" style="max-width:780px; display:flex; flex-direction:column; gap:10px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; position:sticky; top:0; background:#fff; z-index:2; padding-bottom:6px; border-bottom:1px solid #f3f4f6;">
-        <h3 style="margin:0;">課本多重圈選與直式辨識（右→左）</h3>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" id="ocrRotateLeftBtn">↺ 90°</button>
-          <button type="button" id="ocrRotateRightBtn">↻ 90°</button>
-          <button type="button" id="ocrUndoBoxBtn">↩ 撤銷上一框</button>
-          <button type="button" id="ocrClearBoxBtn">清除全部</button>
-          <button type="button" class="btn-cam" id="ocrRunCropBtn">辨識所有圈選（<span id="ocrBoxCount">0</span>）</button>
+  <div class="modal-backdrop" id="ocrModal" style="padding:8px;">
+    <div class="modal" style="max-width:860px; height:94dvh; max-height:94dvh; display:flex; flex-direction:column; gap:8px; padding:14px; overflow:hidden;">
+      <!-- Sticky Header -->
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; flex-shrink:0; padding-bottom:6px; border-bottom:1px solid #f3f4f6;">
+        <h3 style="margin:0; font-size:1.05rem;">課本多重圈選辨識</h3>
+        <div style="display:flex; gap:5px; flex-wrap:wrap;">
+          <button type="button" id="ocrRotateLeftBtn" style="padding:6px 10px; font-size:0.85rem;">↺ 90°</button>
+          <button type="button" id="ocrRotateRightBtn" style="padding:6px 10px; font-size:0.85rem;">↻ 90°</button>
+          <button type="button" id="ocrUndoBoxBtn" style="padding:6px 10px; font-size:0.85rem;">↩ 撤銷</button>
+          <button type="button" id="ocrClearBoxBtn" style="padding:6px 10px; font-size:0.85rem;">清框</button>
+          <button type="button" class="btn-cam" id="ocrRunCropBtn" style="padding:6px 12px; font-size:0.85rem;">辨識（<span id="ocrBoxCount">0</span>）</button>
         </div>
       </div>
-      <div class="subtitle" style="margin:0;">
-        支援<strong>多重圈選</strong>：每次拖曳會新增一個選取框（編號 #1、#2…），可連續圈選多個生字或圈詞；未圈選則辨識整張。點選既有選取框角落或按「撤銷上一框」可調整。
+
+      <!-- Scrollable Body inside modal -->
+      <div style="flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; gap:8px; padding-right:2px;">
+        <div class="subtitle" style="margin:0; font-size:0.82rem; flex-shrink:0;">
+          拖曳新增<strong>圓角矩形</strong>選取框（#1、#2…）；未圈選則辨識整張。可雙指或按縮放調整檢視。
+        </div>
+
+        <!-- Primary Image Selection Viewport: guaranteed usable height on mobile -->
+        <div id="ocrCanvasViewport" style="position:relative; flex:1 0 54dvh; min-height:280px; max-height:66dvh; overflow:auto; -webkit-overflow-scrolling:touch; border:1.5px solid #f59e0b; border-radius:12px; background:#111827; touch-action:none;">
+          <canvas id="ocrCropCanvas" style="display:block; cursor:crosshair;"></canvas>
+        </div>
+
+        <!-- Compact Controls Row -->
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:0.84rem; flex-shrink:0;">
+          <label style="display:flex; align-items:center; gap:4px;">
+            方向：
+            <select id="ocrLayoutSelect" style="padding:4px 8px; border-radius:8px; font-size:0.84rem;">
+              <option value="rtl" selected>直式右→左</option>
+              <option value="ltr">橫式左→右</option>
+            </select>
+          </label>
+          <label style="display:flex; align-items:center; gap:4px;">
+            縮放：
+            <select id="ocrZoomSelect" style="padding:4px 8px; border-radius:8px; font-size:0.84rem;">
+              <option value="fit" selected>適應寬度</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.6">1.6x</option>
+            </select>
+          </label>
+          <label style="display:flex; align-items:center; gap:4px;">
+            <input type="checkbox" id="ocrKaiEnhanceCheck" checked /> 標楷體強化
+          </label>
+          <label style="display:flex; align-items:center; gap:4px;">
+            <input type="checkbox" id="ocrAppendPerBoxCheck" checked /> 「、」串接
+          </label>
+          <button type="button" id="ocrClearResultBtn" style="padding:4px 9px; font-size:0.82rem; color:#b91c1c; border-color:#fca5a5;">🗑 清空文字</button>
+          <span class="subtitle" id="ocrModalStatus" style="font-size:0.82rem;"></span>
+        </div>
+
+        <textarea id="ocrResultArea" style="min-height:76px; height:84px; flex-shrink:0; font-size:0.95rem; padding:10px;" placeholder="辨識結果會出現在這裡，可手動修正或點選下方候選詞..."></textarea>
+        <div id="ocrChips" style="display:flex; flex-wrap:wrap; gap:6px; flex-shrink:0; padding:2px;"></div>
       </div>
-      <div style="position:relative; overflow:auto; max-height:42dvh; border:1px solid #d1d5db; border-radius:12px; background:#111827; touch-action:none;">
-        <canvas id="ocrCropCanvas" style="display:block; max-width:100%; cursor:crosshair;"></canvas>
-      </div>
-      <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; font-size:0.9rem;">
-        <label style="display:flex; align-items:center; gap:6px;">
-          排版方向：
-          <select id="ocrLayoutSelect" style="padding:5px 10px; border-radius:9px;">
-            <option value="rtl" selected>直式由右到左（課本預設）</option>
-            <option value="ltr">橫式由左到右</option>
-          </select>
-        </label>
-        <label style="display:flex; align-items:center; gap:6px;">
-          <input type="checkbox" id="ocrKaiEnhanceCheck" checked /> 標楷體字形強化
-        </label>
-        <label style="display:flex; align-items:center; gap:6px;">
-          <input type="checkbox" id="ocrAppendPerBoxCheck" checked /> 多框以「、」串接
-        </label>
-        <button type="button" id="ocrClearResultBtn" style="padding:5px 10px; font-size:0.86rem; color:#b91c1c; border-color:#fca5a5;">🗑 全部刪除辨識文字</button>
-        <span class="subtitle" id="ocrModalStatus"></span>
-      </div>
-      <textarea id="ocrResultArea" style="min-height:100px; max-height:28dvh; overflow-y:auto;" placeholder="辨識結果會出現在這裡，可手動修正或點選下方候選詞..."></textarea>
-      <div id="ocrChips" style="display:flex; flex-wrap:wrap; gap:6px; max-height:110px; overflow-y:auto; padding:4px 2px;"></div>
-      <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; position:sticky; bottom:0; background:#fff; z-index:2; padding-top:8px; border-top:1px solid #f3f4f6;">
-        <button type="button" id="ocrCancelBtn">關閉</button>
-        <button type="button" id="ocrReplaceBtn">取代詞庫</button>
-        <button type="button" class="btn-cam" id="ocrAppendBtn">附加到詞庫</button>
+
+      <!-- Sticky Footer -->
+      <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; flex-shrink:0; padding-top:8px; border-top:1px solid #f3f4f6;">
+        <button type="button" id="ocrCancelBtn" style="padding:8px 14px;">關閉</button>
+        <button type="button" id="ocrReplaceBtn" style="padding:8px 14px;">取代詞庫</button>
+        <button type="button" class="btn-cam" id="ocrAppendBtn" style="padding:8px 14px;">附加到詞庫</button>
       </div>
     </div>
   </div>
@@ -373,7 +393,7 @@
       mid: ["珍惜","努力","感謝","專心","瀑布","森林","燈塔","海鷗","微風","稻穗"],
       high: ["聚精會神","持之以恆","飲水思源","刻苦耐勞","同心協力","豁然開朗","循序漸進","溫故知新"]
     };
-    const STORAGE_KEY = "dictation_dt_v9_words";
+    const STORAGE_KEY = "dictation_dt_v10_words";
 
     const wordInput = document.getElementById("wordInput");
     const dedupCheck = document.getElementById("dedupCheck");
@@ -607,6 +627,23 @@
       ctx.restore();
     }
 
+    const ocrViewport = document.getElementById("ocrCanvasViewport");
+    const ocrZoomSelect = document.getElementById("ocrZoomSelect");
+
+    function applyCanvasDisplaySize() {
+      const rotCanvas = getRotatedCanvas();
+      if (!rotCanvas) return;
+      const vpW = Math.max(240, (ocrViewport ? ocrViewport.clientWidth : 360) - 4);
+      const zoomVal = ocrZoomSelect ? ocrZoomSelect.value : "fit";
+      let displayW = vpW;
+      if (zoomVal === "1.25") displayW = Math.round(vpW * 1.25);
+      else if (zoomVal === "1.6") displayW = Math.round(vpW * 1.6);
+      const ratio = rotCanvas.height / (rotCanvas.width || 1);
+      const displayH = Math.max(180, Math.round(displayW * ratio));
+      ocrCropCanvas.style.width = `${displayW}px`;
+      ocrCropCanvas.style.height = `${displayH}px`;
+    }
+
     function renderCropCanvas() {
       const rotCanvas = getRotatedCanvas();
       if (!rotCanvas) return;
@@ -624,7 +661,12 @@
         if (activeDraftBox) drawBoxOverlay(ctx, rotCanvas, activeDraftBox, "＋", true);
         ctx.restore();
       }
+      applyCanvasDisplaySize();
       syncBoxCount();
+    }
+
+    if (ocrZoomSelect) {
+      ocrZoomSelect.addEventListener("change", applyCanvasDisplaySize);
     }
 
     function toCanvasPoint(e) {
@@ -867,8 +909,10 @@
         ocrResultArea.value = "";
         ocrChips.innerHTML = "";
         ocrModalStatus.textContent = "可連續拖曳多重圈選課本字詞，再按「辨識所有圈選」。";
-        renderCropCanvas();
         ocrModal.classList.add("show");
+        requestAnimationFrame(() => {
+          renderCropCanvas();
+        });
       };
       if (typeof fileOrUrl === "string") {
         img.src = fileOrUrl;
